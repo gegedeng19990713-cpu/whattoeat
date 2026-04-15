@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>今天吃什么 - 智能菜谱推荐</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: #f5f5f5;
+      color: #333;
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+    }
+
+    /* ========== 首页 ========== */
+    .page {
+      display: none;
+      padding: 20px;
+      padding-bottom: 80px;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+      color: #ff6b35;
+    }
+
+    .header p {
+      color: #999;
+      font-size: 14px;
+      margin-top: 4px;
+    }
+
+    /* 搜索框 */
+    .search-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+
+    .search-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-size: 16px;
+      background: transparent;
+    }
+
+    .search-box input::placeholder {
+      color: #ccc;
+    }
+
+    /* 智能推荐入口 */
+    .smart-recommend {
+      background: linear-gradient(135deg, #ff6b35, #ff8f5e);
+      border-radius: 16px;
+      padding: 24px;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 24px;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+
+    .smart-recommend:active {
+      transform: scale(0.98);
+    }
+
+    .smart-recommend .icon {
+      font-size: 40px;
+      margin-bottom: 8px;
+    }
+
+    .smart-recommend h2 {
+      font-size: 18px;
+      margin-bottom: 4px;
+    }
+
+    .smart-recommend p {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    /* 分类标签 */
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: #333;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .category-item {
+      background: #fff;
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+
+    .category-item:active {
+      transform: scale(0.95);
+    }
+
+    .category-item .emoji {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+
+    .category-item span {
+      font-size: 12px;
+      color: #666;
+    }
+
+    /* 菜谱卡片 */
+    .recipe-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .recipe-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.2s;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .recipe-card:active {
+      transform: scale(0.98);
+    }
+
+    .recipe-card .food-img {
+      width: 90px;
+      height: 90px;
+      background: linear-gradient(135deg, #ffe5d9, #ffd6c4);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      flex-shrink: 0;
+    }
+
+    .recipe-card .info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .recipe-card .name {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .recipe-card .tags {
+      font-size: 12px;
+      color: #ff6b35;
+      margin-bottom: 8px;
+    }
+
+    .recipe-card .meta {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: #999;
+    }
+
+    .recipe-card .meta span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ========== 问答页 ========== */
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .back-btn {
+      width: 36px;
+      height: 36px;
+      background: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 18px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .quiz-title {
+      flex: 1;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    /* 进度条 */
+    .progress-bar {
+      background: #eee;
+      height: 6px;
+      border-radius: 3px;
+      margin-bottom: 30px;
+      overflow: hidden;
+    }
+
+    .progress-bar .fill {
+      background: linear-gradient(90deg, #ff6b35, #ff8f5e);
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+
+    /* 问题 */
+    .question {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .question h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .question p {
+      color: #999;
+      font-size: 14px;
+    }
+
+    /* 选项 */
+    .options {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .option {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px 16px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid transparent;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .option:active {
+      transform: scale(0.96);
+    }
+
+    .option.selected {
+      border-color: #ff6b35;
+      background: #fff5f2;
+    }
+
+    .option .emoji {
+      font-size: 32px;
+      margin-bottom: 8px;
+    }
+
+    .option span {
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    /* ========== 个人设置页 ========== */
+    .settings-section {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .settings-section h3 {
+      font-size: 14px;
+      color: #999;
+      margin-bottom: 14px;
+    }
+
+    .setting-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+    }
+
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+
+    .setting-item label {
+      font-size: 15px;
+    }
+
+    .setting-item input[type="number"] {
+      width: 80px;
+      height: 32px;
+      border: 1px solid #eee;
+      border-radius: 8px;
+      text-align: center;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .setting-item input:focus {
+      border-color: #ff6b35;
+    }
+
+    /* 标签选择 */
+    .tag-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .tag-item {
+      padding: 8px 14px;
+      background: #f5f5f5;
+      border-radius: 20px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tag-item.selected {
+      background: #ff6b35;
+      color: #fff;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #ff6b35, #ff8f5e);
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+
+    /* ========== 推荐结果页 ========== */
+    .match-score {
+      background: linear-gradient(135deg, #ff6b35, #ff8f5e);
+      border-radius: 14px;
+      padding: 20px;
+      color: #fff;
+      text-align: center;
+      margin-bottom: 16px;
+    }
+
+    .match-score .percent {
+      font-size: 48px;
+      font-weight: 700;
+    }
+
+    .match-score .label {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+
+    .detail-card {
+      background: #fff;
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+
+    .detail-card h3 {
+      font-size: 18px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nutrition-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .nutrition-item {
+      background: #f9f9f9;
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .nutrition-item .value {
+      font-size: 20px;
+      font-weight: 600;
+      color: #ff6b35;
+    }
+
+    .nutrition-item .unit {
+      font-size: 12px;
+      color: #999;
+    }
+
+    .nutrition-item .name {
+      font-size: 12px;
+      color: #666;
+      margin-top: 4px;
+    }
+
+    .steps-list {
+      counter-reset: step;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      background: #ff6b35;
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    .step-text {
+      font-size: 14px;
+      line-height: 1.6;
+      color: #555;
+    }
+
+    .back-to-home {
+      display: block;
+      text-align: center;
+      padding: 14px;
+      color: #ff6b35;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    /* ========== 底部导航 ========== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 430px;
+      background: #fff;
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      padding: 6px 20px;
+      color: #999;
+      transition: color 0.2s;
+    }
+
+    .nav-item.active {
+      color: #ff6b35;
+    }
+
+    .nav-item .icon {
+      font-size: 22px;
+    }
+
+    .nav-item span {
+      font-size: 11px;
+    }
+
+    /* 隐藏导航栏的页面 */
+    .no-nav .bottom-nav {
+      display: none;
+    }
+  </style>
+</head>
+<body class="no-nav">
+
+  <!-- ========== 首页 ========== -->
+  <div id="page-home" class="page active">
+    <div class="header">
+      <h1>今天吃什么</h1>
+      <p>让选择不再困难</p>
+    </div>
+
+    <div class="search-box">
+      <span>🔍</span>
+      <input type="text" placeholder="搜索菜谱、食材..." id="searchInput">
+    </div>
+
+    <div class="smart-recommend" onclick="showQuiz()">
+      <div class="icon">🤔</div>
+      <h2>不知道吃什么？</h2>
+      <p>点击开始智能推荐</p>
+    </div>
+
+    <h3 class="section-title">快捷分类</h3>
+    <div class="category-grid">
+      <div class="category-item" onclick="filterByCategory('川菜')">
+        <div class="emoji">🌶️</div>
+        <span>川菜</span>
+      </div>
+      <div class="category-item" onclick="filterByCategory('粤菜')">
+        <div class="emoji">🥘</div>
+        <span>粤菜</span>
+      </div>
+      <div class="category-item" onclick="filterByCategory('快手')">
+        <div class="emoji">⚡</div>
+        <span>快手</span>
+      </div>
+      <div class="category-item" onclick="filterByCategory('健康')">
+        <div class="emoji">🥗</div>
+        <span>健康</span>
+      </div>
+    </div>
+
+    <h3 class="section-title">热门推荐</h3>
+    <div class="recipe-list" id="recipeList">
+      <!-- 动态生成 -->
+    </div>
+  </div>
+
+  <!-- ========== 问答页 ========== -->
+  <div id="page-quiz" class="page">
+    <div class="quiz-header">
+      <div class="back-btn" onclick="goHome()">←</div>
+      <div class="quiz-title">智能推荐</div>
+    </div>
+
+    <div class="progress-bar">
+      <div class="fill" id="progressFill" style="width: 20%"></div>
+    </div>
+
+    <div class="question">
+      <h2 id="questionTitle">今天想吃什么口味？</h2>
+      <p id="questionSubtitle">选择最符合你想法的选项</p>
+    </div>
+
+    <div class="options" id="optionsContainer">
+      <!-- 动态生成 -->
+    </div>
+  </div>
+
+  <!-- ========== 个人设置页 ========== -->
+  <div id="page-settings" class="page">
+    <div class="quiz-header">
+      <div class="back-btn" onclick="goHome()">←</div>
+      <div class="quiz-title">个人设置</div>
+    </div>
+
+    <div class="settings-section">
+      <h3>身体数据</h3>
+      <div class="setting-item">
+        <label>当前体重 (kg)</label>
+        <input type="number" value="60" id="weightInput">
+      </div>
+      <div class="setting-item">
+        <label>目标体重 (kg)</label>
+        <input type="number" value="55" id="targetWeightInput">
+      </div>
+      <div class="setting-item">
+        <label>每日热量目标 (kcal)</label>
+        <input type="number" value="1800" id="calorieInput">
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <h3>忌口与过敏</h3>
+      <div class="tag-list" id="avoidTags">
+        <div class="tag-item" onclick="toggleTag(this)">海鲜过敏</div>
+        <div class="tag-item" onclick="toggleTag(this)">不吃辣</div>
+        <div class="tag-item" onclick="toggleTag(this)">素食</div>
+        <div class="tag-item" onclick="toggleTag(this)">不吃香菜</div>
+        <div class="tag-item" onclick="toggleTag(this)">不吃葱姜蒜</div>
+        <div class="tag-item" onclick="toggleTag(this)">麸质过敏</div>
+      </div>
+    </div>
+
+    <button class="save-btn" onclick="saveSettings()">保存设置</button>
+  </div>
+
+  <!-- ========== 推荐结果页 ========== -->
+  <div id="page-result" class="page">
+    <div class="quiz-header">
+      <div class="back-btn" onclick="showQuiz()">←</div>
+      <div class="quiz-title">为你推荐</div>
+    </div>
+
+    <div class="match-score">
+      <div class="percent" id="matchPercent">95%</div>
+      <div class="label">匹配度</div>
+    </div>
+
+    <div class="detail-card">
+      <h3 id="resultName">宫保鸡丁</h3>
+      <div class="nutrition-grid">
+        <div class="nutrition-item">
+          <div class="value" id="resultCalories">298</div>
+          <div class="unit">kcal</div>
+          <div class="name">热量</div>
+        </div>
+        <div class="nutrition-item">
+          <div class="value" id="resultProtein">25</div>
+          <div class="unit">g</div>
+          <div class="name">蛋白质</div>
+        </div>
+        <div class="nutrition-item">
+          <div class="value" id="resultCarbs">15</div>
+          <div class="unit">g</div>
+          <div class="name">碳水</div>
+        </div>
+        <div class="nutrition-item">
+          <div class="value" id="resultFat">12</div>
+          <div class="unit">g</div>
+          <div class="name">脂肪</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <h3>🥘 食材</h3>
+      <div id="resultIngredients">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <div class="detail-card">
+      <h3>📝 步骤</h3>
+      <div class="steps-list" id="resultSteps">
+        <!-- 动态生成 -->
+      </div>
+    </div>
+
+    <div class="back-to-home" onclick="goHome()">← 再测试一次</div>
+  </div>
+
+  <!-- ========== 底部导航 ========== -->
+  <div class="bottom-nav">
+    <div class="nav-item active" onclick="switchTab('home')">
+      <div class="icon">🏠</div>
+      <span>首页</span>
+    </div>
+    <div class="nav-item" onclick="switchTab('settings')">
+      <div class="icon">⚙️</div>
+      <span>设置</span>
+    </div>
+  </div>
+
+  <script>
+    // ========== 数据 ==========
+    const recipes = [
+      {
+        id: "gongbao_chicken",
+        name: "宫保鸡丁",
+        emoji: "🍗",
+        category: "川菜",
+        tags: ["辣", "下饭", "经典"],
+        duration: 25,
+        calories: 298,
+        protein: 25,
+        carbs: 15,
+        fat: 12,
+        flavor: ["辣", "酸甜"],
+        ingredients: [
+          { name: "鸡胸肉", amount: "200g" },
+          { name: "花生", amount: "50g" },
+          { name: "干辣椒", amount: "10g" },
+          { name: "花椒", amount: "5g" },
+          { name: "大葱", amount: "1根" }
+        ],
+        steps: [
+          "鸡胸肉切丁，用料酒、生抽、淀粉腌制10分钟",
+          "调酱汁：生抽2勺、醋1勺、糖1勺、淀粉少许",
+          "热锅凉油，小火炒花生米至金黄盛出备用",
+          "锅中留油，爆香花椒和干辣椒",
+          "放入鸡丁大火翻炒至变色，倒入酱汁",
+          "加入葱段和花生米，翻炒几下即可出锅"
+        ]
+      },
+      {
+        id: "garlic_broccoli",
+        name: "蒜蓉西兰花",
+        emoji: "🥦",
+        category: "健康",
+        tags: ["清淡", "快手", "素食"],
+        duration: 10,
+        calories: 120,
+        protein: 5,
+        carbs: 10,
+        fat: 3,
+        flavor: ["清淡", "蒜香"],
+        ingredients: [
+          { name: "西兰花", amount: "300g" },
+          { name: "大蒜", amount: "5瓣" },
+          { name: "盐", amount: "适量" }
+        ],
+        steps: [
+          "西兰花洗净切小朵，用淡盐水浸泡10分钟",
+          "烧一锅水，加少许盐和油",
+          "西兰花焯水1分钟，捞出过凉水沥干",
+          "热锅下油，爆香蒜末",
+          "倒入西兰花快速翻炒，加盐调味即可"
+        ]
+      },
+      {
+        id: "braised_pork",
+        name: "红烧肉",
+        emoji: "🥩",
+        category: "家常菜",
+        tags: ["下饭", "硬菜", "肉食"],
+        duration: 60,
+        calories: 450,
+        protein: 20,
+        carbs: 18,
+        fat: 35,
+        flavor: ["咸甜", "酱香"],
+        ingredients: [
+          { name: "五花肉", amount: "500g" },
+          { name: "冰糖", amount: "30g" },
+          { name: "生抽", amount: "2勺" },
+          { name: "老抽", amount: "1勺" },
+          { name: "八角", amount: "2个" }
+        ],
+        steps: [
+          "五花肉切块，冷水下锅焯水去血沫",
+          "锅中不放油，小火煸五花肉至出油",
+          "加入冰糖炒糖色，不断翻炒至焦糖色",
+          "加入料酒、生抽、老抽翻炒上色",
+          "加入足量开水没过肉，放八角桂皮",
+          "大火烧开转小火炖45分钟，大火收汁"
+        ]
+      },
+      {
+        id: "tomato_egg",
+        name: "番茄炒蛋",
+        emoji: "🍳",
+        category: "家常菜",
+        tags: ["酸甜", "快手", "国民菜"],
+        duration: 15,
+        calories: 180,
+        protein: 12,
+        carbs: 10,
+        fat: 10,
+        flavor: ["酸甜"],
+        ingredients: [
+          { name: "番茄", amount: "2个" },
+          { name: "鸡蛋", amount: "3个" },
+          { name: "白糖", amount: "1勺" }
+        ],
+        steps: [
+          "番茄切块，鸡蛋打散加少许盐",
+          "热锅多油，倒入蛋液快速炒散盛出",
+          "锅中留油，放入番茄块翻炒出汁",
+          "加入白糖提鲜，继续翻炒",
+          "倒入炒好的鸡蛋，翻炒均匀即可"
+        ]
+      },
+      {
+        id: "mapo_tofu",
+        name: "麻婆豆腐",
+        emoji: "🧈",
+        category: "川菜",
+        tags: ["辣", "下饭", "川味"],
+        duration: 20,
+        calories: 220,
+        protein: 15,
+        carbs: 12,
+        fat: 14,
+        flavor: ["辣", "麻", "香"],
+        ingredients: [
+          { name: "嫩豆腐", amount: "400g" },
+          { name: "肉末", amount: "100g" },
+          { name: "郫县豆瓣酱", amount: "2勺" },
+          { name: "花椒粉", amount: "适量" }
+        ],
+        steps: [
+          "豆腐切块，焯水后捞出",
+          "热锅下油，爆香蒜末",
+          "放入肉末炒散炒香",
+          "加入豆瓣酱炒出红油",
+          "加入适量清水，放入豆腐",
+          "加生抽调味，小火煮3分钟，淀粉勾芡"
+        ]
+      },
+      {
+        id: "egg_drop_soup",
+        name: "番茄蛋花汤",
+        emoji: "🍅",
+        category: "汤品",
+        tags: ["快手", "清淡", "开胃"],
+        duration: 15,
+        calories: 95,
+        protein: 8,
+        carbs: 8,
+        fat: 4,
+        flavor: ["酸甜", "清淡"],
+        ingredients: [
+          { name: "番茄", amount: "1个" },
+          { name: "鸡蛋", amount: "2个" },
+          { name: "淀粉", amount: "少许" }
+        ],
+        steps: [
+          "番茄切块，鸡蛋打散",
+          "锅中加水烧开，放入番茄煮软",
+          "淀粉加水调开，缓缓倒入锅中",
+          "再次沸腾时，沿锅边倒入蛋液",
+          "用筷子轻轻搅散形成蛋花，加盐调味"
+        ]
+      }
+    ];
+
+    // 问答配置
+    const quizQuestions = [
+      {
+        title: "今天想吃什么口味？",
+        subtitle: "选择最符合你想法的选项",
+        options: [
+          { text: "辣", emoji: "🌶️", value: "辣" },
+          { text: "清淡", emoji: "🥬", value: "清淡" },
+          { text: "甜/微甜", emoji: "🍯", value: "甜" },
+          { text: "酸味", emoji: "🍋", value: "酸" }
+        ]
+      },
+      {
+        title: "有多少时间做饭？",
+        subtitle: "这会影响我们推荐菜谱的烹饪时间",
+        options: [
+          { text: "快手菜", emoji: "⚡", value: "fast", time: 15 },
+          { text: "普通", emoji: "⏱️", value: "normal", time: 30 },
+          { text: "慢慢做", emoji: "🕐", value: "slow", time: 60 }
+        ]
+      },
+      {
+        title: "想吃点什么类型的？",
+        subtitle: "缩小范围找到最适合你的",
+        options: [
+          { text: "家常菜", emoji: "🏠", value: "家常菜" },
+          { text: "川菜", emoji: "🌶️", value: "川菜" },
+          { text: "粤菜", emoji: "🥘", value: "粤菜" },
+          { text: "汤品", emoji: "🍲", value: "汤品" }
+        ]
+      }
+    ];
+
+    // 用户选择
+    let userPrefs = {
+      flavor: null,
+      maxTime: 60,
+      category: null
+    };
+
+    let currentQuestion = 0;
+
+    // ========== 初始化 ==========
+    function init() {
+      renderRecipeList(recipes);
+    }
+
+    // ========== 渲染菜谱列表 ==========
+    function renderRecipeList(list) {
+      const container = document.getElementById('recipeList');
+      container.innerHTML = list.map(recipe => `
+        <div class="recipe-card" onclick="showRecipeDetail('${recipe.id}')">
+          <div class="food-img">${recipe.emoji}</div>
+          <div class="info">
+            <div class="name">${recipe.name}</div>
+            <div class="tags">${recipe.tags.slice(0, 3).join(' · ')}</div>
+            <div class="meta">
+              <span>⏱️ ${recipe.duration}分钟</span>
+              <span>🔥 ${recipe.calories}kcal</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ========== 搜索 ==========
+    document.getElementById('searchInput').addEventListener('input', function(e) {
+      const keyword = e.target.value.toLowerCase();
+      if (keyword.length > 0) {
+        const filtered = recipes.filter(r => 
+          r.name.includes(keyword) || 
+          r.tags.some(t => t.toLowerCase().includes(keyword))
+        );
+        renderRecipeList(filtered);
+      } else {
+        renderRecipeList(recipes);
+      }
+    });
+
+    // ========== 分类筛选 ==========
+    function filterByCategory(cat) {
+      const filtered = recipes.filter(r => 
+        r.category === cat || r.tags.includes(cat)
+      );
+      renderRecipeList(filtered);
+    }
+
+    // ========== 导航切换 ==========
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      
+      if (tab === 'home') {
+        showPage('home');
+      } else if (tab === 'settings') {
+        showPage('settings');
+      }
+    }
+
+    function showPage(pageId) {
+      document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+      document.getElementById('page-' + pageId).classList.add('active');
+      
+      // 控制底部导航显示
+      if (pageId === 'quiz' || pageId === 'result') {
+        document.body.classList.add('no-nav');
+      } else {
+        document.body.classList.remove('no-nav');
+      }
+    }
+
+    function goHome() {
+      showPage('home');
+      document.querySelectorAll('.nav-item')[0].classList.add('active');
+      document.querySelectorAll('.nav-item')[1].classList.remove('active');
+    }
+
+    // ========== 问答流程 ==========
+    function showQuiz() {
+      currentQuestion = 0;
+      userPrefs = { flavor: null, maxTime: 60, category: null };
+      showPage('quiz');
+      renderQuestion();
+    }
+
+    function renderQuestion() {
+      const q = quizQuestions[currentQuestion];
+      document.getElementById('questionTitle').textContent = q.title;
+      document.getElementById('questionSubtitle').textContent = q.subtitle;
+      document.getElementById('progressFill').style.width = ((currentQuestion + 1) / quizQuestions.length * 100) + '%';
+      
+      document.getElementById('optionsContainer').innerHTML = q.options.map((opt, idx) => `
+        <div class="option" onclick="selectOption(${idx}, '${opt.value}')">
+          <div class="emoji">${opt.emoji}</div>
+          <span>${opt.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function selectOption(idx, value) {
+      // 高亮选中
+      document.querySelectorAll('.option').forEach((opt, i) => {
+        opt.classList.toggle('selected', i === idx);
+      });
+
+      // 保存选择
+      if (currentQuestion === 0) {
+        userPrefs.flavor = value;
+      } else if (currentQuestion === 1) {
+        const timeMap = { fast: 15, normal: 30, slow: 60 };
+        userPrefs.maxTime = timeMap[value] || 60;
+      } else if (currentQuestion === 2) {
+        userPrefs.category = value;
+      }
+
+      // 下一题或完成
+      setTimeout(() => {
+        if (currentQuestion < quizQuestions.length - 1) {
+          currentQuestion++;
+          renderQuestion();
+        } else {
+          generateRecommendation();
+        }
+      }, 300);
+    }
+
+    // ========== 推荐算法 ==========
+    function generateRecommendation() {
+      // 简单推荐逻辑
+      let filtered = [...recipes];
+
+      // 按口味过滤
+      if (userPrefs.flavor) {
+        filtered = filtered.filter(r => 
+          r.flavor.includes(userPrefs.flavor) || 
+          r.tags.includes(userPrefs.flavor)
+        );
+      }
+
+      // 按时间过滤
+      filtered = filtered.filter(r => r.duration <= userPrefs.maxTime);
+
+      // 按分类过滤
+      if (userPrefs.category) {
+        const hasCategory = filtered.filter(r => r.category === userPrefs.category);
+        if (hasCategory.length > 0) {
+          filtered = hasCategory;
+        }
+      }
+
+      // 如果没有匹配，随机选一个
+      if (filtered.length === 0) {
+        filtered = recipes;
+      }
+
+      // 计算匹配度
+      const recipe = filtered[Math.floor(Math.random() * filtered.length)];
+      let matchScore = 80;
+      
+      if (userPrefs.flavor && recipe.flavor.includes(userPrefs.flavor)) {
+        matchScore += 15;
+      }
+      if (recipe.duration <= userPrefs.maxTime) {
+        matchScore += 5;
+      }
+
+      // 显示结果
+      showResult(recipe, Math.min(matchScore, 98));
+    }
+
+    // ========== 显示结果 ==========
+    function showResult(recipe, score) {
+      showPage('result');
+      
+      document.getElementById('matchPercent').textContent = score + '%';
+      document.getElementById('resultName').textContent = recipe.emoji + ' ' + recipe.name;
+      document.getElementById('resultCalories').textContent = recipe.calories;
+      document.getElementById('resultProtein').textContent = recipe.protein;
+      document.getElementById('resultCarbs').textContent = recipe.carbs;
+      document.getElementById('resultFat').textContent = recipe.fat;
+
+      document.getElementById('resultIngredients').innerHTML = recipe.ingredients.map(ing => `
+        <div style="padding: 6px 0; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between;">
+          <span>${ing.name}</span>
+          <span style="color: #999">${ing.amount}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('resultSteps').innerHTML = recipe.steps.map((step, idx) => `
+        <div class="step-item">
+          <div class="step-num">${idx + 1}</div>
+          <div class="step-text">${step}</div>
+        </div>
+      `).join('');
+    }
+
+    // ========== 菜谱详情 ==========
+    function showRecipeDetail(recipeId) {
+      const recipe = recipes.find(r => r.id === recipeId);
+      if (recipe) {
+        showResult(recipe, 90);
+      }
+    }
+
+    // ========== 个人设置 ==========
+    function toggleTag(el) {
+      el.classList.toggle('selected');
+    }
+
+    function saveSettings() {
+      const weight = document.getElementById('weightInput').value;
+      const targetWeight = document.getElementById('targetWeightInput').value;
+      const calorie = document.getElementById('calorieInput').value;
+      
+      // 保存到本地存储
+      localStorage.setItem('userSettings', JSON.stringify({
+        weight, targetWeight, calorie
+      }));
+
+      alert('设置已保存！');
+      goHome();
+    }
+
+    // ========== 启动 ==========
+    init();
+  </script>
+</body>
+</html>
